@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>حصنك اليومي — أذكار الصباح والمساء</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  :root{
+    --font-display:'Amiri', serif;
+    --font-ui:'Tajawal', sans-serif;
+  }
+  html,body{ min-height:100%; }
+  body{
+    font-family:var(--font-ui);
+    position:relative;
+    overflow-x:hidden;
+    padding:28px 16px 60px;
+  }
+  .bg{ position:fixed; inset:0; z-index:-1; transition:opacity .9s ease; }
+  .bg-morning{ background:linear-gradient(180deg,#FCF3E1 0%,#F5DFB8 100%); opacity:1; }
+  .bg-evening{ background:linear-gradient(180deg,#1B2340 0%,#0F1428 100%); opacity:0; }
+  body.theme-evening .bg-morning{ opacity:0; }
+  body.theme-evening .bg-evening{ opacity:1; }
+
+  body.theme-morning{
+    --ink:#3B2E22; --ink-soft:#8A7052; --accent:#B8722E; --accent2:#4B6455;
+    --card-bg:#FFFFFF; --card-bg-done:#FBF1DD; --line:#E8D3AE; --shadow:rgba(59,46,34,.12);
+    --btn-text:#ffffff;
+  }
+  body.theme-evening{
+    --ink:#EDE6D8; --ink-soft:#A79DC2; --accent:#D9A94F; --accent2:#9B8FD1;
+    --card-bg:#212a4d; --card-bg-done:#2a2a5c; --line:#333F63; --shadow:rgba(0,0,0,.4);
+    --btn-text:#1B2340;
+  }
+  body, .card, .mode-toggle, .streak-badge, .progress-wrap, .reset-link, .completion-msg{
+    color:var(--ink);
+    transition:background-color .7s ease, color .7s ease, border-color .7s ease, box-shadow .7s ease;
+  }
+
+  .container{ max-width:520px; margin:0 auto; }
+
+  .eyebrow{
+    text-align:center; font-size:13px; font-weight:700; letter-spacing:.02em;
+    color:var(--accent); margin-bottom:18px;
+  }
+
+  .mode-toggle{
+    display:flex; width:fit-content; margin:0 auto 22px; background:var(--card-bg);
+    border:1px solid var(--line); border-radius:999px; padding:4px; gap:2px;
+    box-shadow:0 4px 14px var(--shadow);
+  }
+  .mode-toggle button{
+    border:none; background:transparent; padding:10px 20px; border-radius:999px;
+    font-family:var(--font-ui); font-weight:700; font-size:14.5px; color:var(--ink-soft);
+    cursor:pointer; transition:background-color .3s ease, color .3s ease;
+  }
+  .mode-toggle button.active{ background:var(--accent); color:var(--btn-text); }
+  .mode-toggle button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .streak-badge{
+    width:100px; height:112px; margin:0 auto 14px; background:var(--card-bg);
+    border:2px solid var(--accent); border-radius:50px 50px 12px 12px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    box-shadow:0 8px 20px var(--shadow);
+  }
+  .streak-badge .num{ font-family:var(--font-ui); font-weight:800; font-size:30px; color:var(--accent); line-height:1; }
+  .streak-badge .label{ font-size:10.5px; color:var(--ink-soft); margin-top:6px; text-align:center; line-height:1.3; padding:0 8px; }
+
+  h1{
+    text-align:center; font-family:var(--font-display); font-weight:700; font-size:30px;
+    margin-bottom:4px;
+  }
+  .date{ text-align:center; font-size:12.5px; color:var(--ink-soft); margin-bottom:20px; }
+
+  .progress-row{ display:flex; align-items:center; gap:10px; margin-bottom:6px; }
+  .progress-wrap{ flex:1; background:var(--line); border-radius:999px; height:8px; overflow:hidden; }
+  .progress-fill{ background:var(--accent); height:100%; width:0%; transition:width .4s ease; border-radius:999px; }
+  .progress-label{ font-size:12.5px; font-weight:700; color:var(--ink-soft); white-space:nowrap; min-width:44px; text-align:start; }
+
+  .hint{ text-align:center; font-size:12px; color:var(--ink-soft); margin-bottom:20px; }
+
+  .cards{ display:flex; flex-direction:column; gap:12px; }
+  .loading{ text-align:center; color:var(--ink-soft); font-size:13px; padding:30px 0; }
+
+  .card{
+    background:var(--card-bg); border:1px solid var(--line); border-radius:16px;
+    padding:16px 18px; cursor:pointer; display:flex; flex-direction:column; gap:10px;
+    box-shadow:0 3px 10px var(--shadow);
+  }
+  .card.done{ background:var(--card-bg-done); }
+  .card:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .card-top{ display:flex; align-items:center; justify-content:space-between; }
+  .count-badge{
+    background:var(--accent); color:var(--btn-text); font-family:var(--font-ui);
+    font-weight:800; font-size:12.5px; padding:4px 12px; border-radius:999px; flex-shrink:0;
+  }
+  .check{
+    width:26px; height:26px; border-radius:50%; border:2px solid var(--accent);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    transition:background-color .25s ease;
+  }
+  .card.done .check{ background:var(--accent); }
+  .check::after{ content:''; }
+  .card.done .check::after{ content:'✓'; color:var(--btn-text); font-size:14px; font-weight:800; }
+
+  .dhikr-text{
+    font-family:var(--font-display); font-size:18.5px; line-height:2; text-align:justify;
+  }
+  .dhikr-text .aya{ display:block; margin-bottom:6px; }
+  .dhikr-text .aya:last-child{ margin-bottom:0; }
+
+  .virtue{
+    font-size:12.5px; color:var(--ink-soft); line-height:1.6;
+    border-inline-start:2px solid var(--accent2); padding-inline-start:9px;
+  }
+
+  .completion-msg{
+    margin-top:16px; text-align:center; font-weight:700; font-size:14.5px;
+    background:var(--card-bg); border:1px solid var(--accent); border-radius:14px;
+    padding:14px; box-shadow:0 4px 14px var(--shadow);
+  }
+
+  .reset-link{
+    display:block; margin:26px auto 0; background:none; border:none;
+    color:var(--ink-soft); font-family:var(--font-ui); font-size:12px;
+    text-decoration:underline; cursor:pointer; padding:8px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .bg, .card, .progress-fill, .mode-toggle button, .check{ transition:none !important; }
+  }
+</style>
+</head>
+<body class="theme-morning">
+  <div class="bg bg-morning"></div>
+  <div class="bg bg-evening"></div>
+
+  <div class="container">
+    <div class="eyebrow">حصنك اليومي · مختصر من حصن المسلم</div>
+
+    <div class="mode-toggle">
+      <button id="btnMorning">☀️ الصباح</button>
+      <button id="btnEvening">🌙 المساء</button>
+    </div>
+
+    <div class="streak-badge">
+      <span class="num" id="streakNum">0</span>
+      <span class="label">يوم متتالٍ</span>
+    </div>
+
+    <h1 id="title">أذكار الصباح</h1>
+    <div class="date" id="dateLabel"></div>
+
+    <div class="progress-row">
+      <div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-label" id="progressLabel">٠/١٣</span>
+    </div>
+    <div class="hint">اضغط على كل ذكر بعد قراءته</div>
+
+    <div class="cards" id="cardsList"><div class="loading">جارٍ التحميل...</div></div>
+
+    <div class="completion-msg" id="completionMsg" hidden></div>
+
+    <button class="reset-link" id="resetBtn">إعادة ضبط قائمة اليوم</button>
+  </div>
+
+<script>
+const DHIKR = [
+  {
+    id:1, count:1,
+    virtue:'✦ من قالها حين يُصبح أُجير من الجن حتى يُمسي، ومن قالها حين يُمسي أُجير حتى يُصبح',
+    text:'﴿اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ الْحَيُّ الْقَيُّومُ لاَ تَأْخُذُهُ سِنَةٌ وَلاَ نَوْمٌ لَّهُ مَا فِي السَّمَوَاتِ وَمَا فِي الأَرْضِ مَن ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلاَّ بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلاَ يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلاَّ بِمَا شَاءَ وَسِعَ كُرْسِيُّهُ السَّمَوَاتِ وَالْأَرْضَ وَلاَ يَؤُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ﴾'
+  },
+  {
+    id:2, count:3,
+    virtue:'✦ تكفيك من كل شيء',
+    text:'﴿قُلْ هُوَ اللَّهُ أَحَدٌ، اللَّهُ الصَّمَدُ، لَمْ يَلِدْ وَلَمْ يُولَدْ، وَلَمْ يَكُن لَّهُ كُفُواً أَحَدٌ﴾<br><br>﴿قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ، مِنْ شَرِّ مَا خَلَقَ، وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ، وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ، وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ﴾<br><br>﴿قُلْ أَعُوذُ بِرَبِّ النَّاسِ، مَلِكِ النَّاسِ، إِلَهِ النَّاسِ، مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ، الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ، مِنَ الْجِنَّةِ وَالنَّاسِ﴾'
+  },
+  {
+    id:3, count:1,
+    virtue:'✦ افتتاح اليوم بالتوحيد والحمد والاستعاذة من الشر',
+    am:'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ',
+    pm:'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ'
+  },
+  {
+    id:4, count:1,
+    virtue:'✦ من قالها موقنًا بها ومات من يومه أو ليلته دخل الجنة (سيد الاستغفار)',
+    text:'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لاَ يَغْفِرُ الذُّنُوبَ إِلاَّ أَنْتَ'
+  },
+  {
+    id:5, count:4,
+    virtue:'✦ من قالها أعتق الله رُبعه من النار',
+    am:'اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ',
+    pm:'اللَّهُمَّ إِنِّي أَمْسَيْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ'
+  },
+  {
+    id:6, count:3,
+    virtue:'✦ دعاء جامع للعافية في البدن والسمع والبصر',
+    text:'اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لاَ إِلَهَ إِلاَّ أَنْتَ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لاَ إِلَهَ إِلاَّ أَنْتَ'
+  },
+  {
+    id:7, count:7,
+    virtue:'✦ من قالها كفاه الله ما أهمّه',
+    text:'حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ'
+  },
+  {
+    id:8, count:3,
+    virtue:'✦ من قالها لم يضرّه شيء',
+    text:'بِسْمِ اللَّهِ الَّذِي لاَ يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلاَ فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ'
+  },
+  {
+    id:9, count:3,
+    virtue:'✦ كان حقًا على الله أن يُرضيه يوم القيامة',
+    text:'رَضِيتُ بِاللَّهِ رَبَّاً، وَبِالْإِسْلاَمِ دِيناً، وَبِمُحَمَّدٍ ﷺ نَبِيّاً'
+  },
+  {
+    id:10, count:1,
+    virtue:'✦ دعاء جامع لإصلاح كل الأمور',
+    text:'يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِيَ كُلَّهُ، وَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ'
+  },
+  {
+    id:11, count:100,
+    virtue:'✦ حُطّت خطاياه ولو كانت مثل زَبَد البحر',
+    text:'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ'
+  },
+  {
+    id:12, count:100,
+    virtue:'✦ اقتداءً بالنبي ﷺ الذي كان يستغفر كل يوم مائة مرة',
+    text:'أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ'
+  },
+  {
+    id:13, count:10,
+    virtue:'✦ من صلّى عليه مرة صلّى الله عليه بها عشرًا',
+    text:'اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ'
+  }
+];
+
+const ARABIC_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+function toArabicNum(n){ return String(n).split('').map(c => /[0-9]/.test(c) ? ARABIC_DIGITS[+c] : c).join(''); }
+function countLabel(n){ return n===1 ? 'مرة واحدة' : ('×' + toArabicNum(n)); }
+
+let mode = 'morning';
+let state = null;
+
+function todayStr(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function yesterdayStr(){
+  const d = new Date(); d.setDate(d.getDate()-1);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function defaultState(){
+  return { date:todayStr(), morning:{checked:[],completed:false}, evening:{checked:[],completed:false}, streak:0, lastFullDate:null };
+}
+
+async function loadState(){
+  try{
+    const res = await window.storage.get('adhkar-state');
+    if(res && res.value){
+      let s = JSON.parse(res.value);
+      if(s.date !== todayStr()){
+        if(s.lastFullDate !== yesterdayStr()){ s.streak = 0; }
+        s.date = todayStr();
+        s.morning = {checked:[],completed:false};
+        s.evening = {checked:[],completed:false};
+      }
+      state = s;
+    } else {
+      state = defaultState();
+    }
+  }catch(e){
+    state = defaultState();
+  }
+  render();
+}
+
+async function saveState(){
+  try{ await window.storage.set('adhkar-state', JSON.stringify(state)); }
+  catch(e){ /* best effort - keep app usable even if save fails */ }
+}
+
+function toggleItem(id){
+  const session = state[mode];
+  const idx = session.checked.indexOf(id);
+  if(idx>-1) session.checked.splice(idx,1); else session.checked.push(id);
+
+  const wasCompleted = session.completed;
+  session.completed = session.checked.length === DHIKR.length;
+
+  if(session.completed && !wasCompleted){
+    if(state.morning.completed && state.evening.completed && state.lastFullDate !== state.date){
+      state.streak += 1;
+      state.lastFullDate = state.date;
+    }
+  }
+  saveState();
+  render();
+}
+
+function buildCard(item){
+  const done = state[mode].checked.includes(item.id);
+  const text = mode==='morning' ? (item.am || item.text) : (item.pm || item.text);
+  const card = document.createElement('div');
+  card.className = 'card' + (done?' done':'');
+  card.tabIndex = 0;
+  card.setAttribute('role','button');
+  card.setAttribute('aria-pressed', done ? 'true':'false');
+  card.innerHTML = `
+    <div class="card-top">
+      <div class="check"></div>
+      <span class="count-badge">${countLabel(item.count)}</span>
+    </div>
+    <div class="dhikr-text">${text}</div>
+    <div class="virtue">${item.virtue}</div>
+  `;
+  card.addEventListener('click', ()=>toggleItem(item.id));
+  card.addEventListener('keydown', (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); toggleItem(item.id); } });
+  return card;
+}
+
+function render(){
+  document.body.className = mode==='morning' ? 'theme-morning' : 'theme-evening';
+  document.getElementById('title').textContent = mode==='morning' ? 'أذكار الصباح' : 'أذكار المساء';
+  document.getElementById('btnMorning').classList.toggle('active', mode==='morning');
+  document.getElementById('btnEvening').classList.toggle('active', mode==='evening');
+
+  const list = document.getElementById('cardsList');
+  list.innerHTML = '';
+  DHIKR.forEach(item => list.appendChild(buildCard(item)));
+
+  const session = state[mode];
+  const pct = Math.round((session.checked.length / DHIKR.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${toArabicNum(session.checked.length)}/${toArabicNum(DHIKR.length)}`;
+  document.getElementById('streakNum').textContent = toArabicNum(state.streak);
+
+  const msg = document.getElementById('completionMsg');
+  if(session.completed){
+    msg.hidden = false;
+    msg.textContent = mode==='morning' ? 'أتممت أذكار الصباح ✓ — حصّنت يومك' : 'أتممت أذكار المساء ✓ — ختمت يومك بذكر الله';
+  } else {
+    msg.hidden = true;
+  }
+}
+
+document.getElementById('btnMorning').addEventListener('click', ()=>{ mode='morning'; render(); });
+document.getElementById('btnEvening').addEventListener('click', ()=>{ mode='evening'; render(); });
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  state[mode] = {checked:[], completed:false};
+  saveState();
+  render();
+});
+
+document.getElementById('dateLabel').textContent = new Intl.DateTimeFormat('ar', {weekday:'long', day:'numeric', month:'long'}).format(new Date());
+
+const hr = new Date().getHours();
+mode = (hr>=3 && hr<15) ? 'morning' : 'evening';
+
+loadState();
+</script>
+</body>
+</html>
